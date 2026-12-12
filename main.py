@@ -31,26 +31,26 @@ app.mount("/audio", StaticFiles(directory=AUDIO_DIR), name="audio")
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 VOICE_MAP = {
-    "Amharic": "am-ET-MekdesNeural",
-    "Afaan Oromoo": "am-ET-AmehaNeural",
-    "Tigrinya": "am-ET-MekdesNeural",
-    "Somali": "so-SO-UbaxNeural",
-    "Wolaytta": "am-ET-AmehaNeural",
-    "Sidama": "am-ET-MekdesNeural",
-    "Gurage": "am-ET-AmehaNeural",
-    "Hadiyya": "am-ET-MekdesNeural",
-    "Afar": "so-SO-MuuseNeural",
-    "English": "en-US-AriaNeural",
-    "Arabic": "ar-SA-ZariyahNeural",
-    "French": "fr-FR-DeniseNeural",
-    "Chinese": "zh-CN-XiaoxiaoNeural",
-    "Spanish": "es-ES-ElviraNeural",
-    "German": "de-DE-KatjaNeural",
-    "Italian": "it-IT-ElsaNeural",
-    "Russian": "ru-RU-SvetlanaNeural",
-    "Turkish": "tr-TR-EmelNeural",
-    "Hindi": "hi-IN-SwaraNeural",
-    "Swahili": "sw-KE-ZuriNeural"
+    "Amharic": {"female": "am-ET-MekdesNeural", "male": "am-ET-AmehaNeural"},
+    "Afaan Oromoo": {"female": "am-ET-MekdesNeural", "male": "am-ET-AmehaNeural"},
+    "Tigrinya": {"female": "am-ET-MekdesNeural", "male": "am-ET-AmehaNeural"},
+    "Somali": {"female": "so-SO-UbaxNeural", "male": "so-SO-MuuseNeural"},
+    "Wolaytta": {"female": "am-ET-MekdesNeural", "male": "am-ET-AmehaNeural"},
+    "Sidama": {"female": "am-ET-MekdesNeural", "male": "am-ET-AmehaNeural"},
+    "Gurage": {"female": "am-ET-MekdesNeural", "male": "am-ET-AmehaNeural"},
+    "Hadiyya": {"female": "am-ET-MekdesNeural", "male": "am-ET-AmehaNeural"},
+    "Afar": {"female": "so-SO-UbaxNeural", "male": "so-SO-MuuseNeural"},
+    "English": {"female": "en-US-AriaNeural", "male": "en-US-GuyNeural"},
+    "Arabic": {"female": "ar-SA-ZariyahNeural", "male": "ar-SA-HamedNeural"},
+    "French": {"female": "fr-FR-DeniseNeural", "male": "fr-FR-HenriNeural"},
+    "Chinese": {"female": "zh-CN-XiaoxiaoNeural", "male": "zh-CN-YunxiNeural"},
+    "Spanish": {"female": "es-ES-ElviraNeural", "male": "es-ES-AlvaroNeural"},
+    "German": {"female": "de-DE-KatjaNeural", "male": "de-DE-ConradNeural"},
+    "Italian": {"female": "it-IT-ElsaNeural", "male": "it-IT-DiegoNeural"},
+    "Russian": {"female": "ru-RU-SvetlanaNeural", "male": "ru-RU-DmitryNeural"},
+    "Turkish": {"female": "tr-TR-EmelNeural", "male": "tr-TR-AhmetNeural"},
+    "Hindi": {"female": "hi-IN-SwaraNeural", "male": "hi-IN-MadhurNeural"},
+    "Swahili": {"female": "sw-KE-ZuriNeural", "male": "sw-KE-RafikiNeural"}
 }
 
 def cleanup_old_audio():
@@ -63,12 +63,13 @@ def cleanup_old_audio():
             except Exception:
                 pass
 
-async def generate_audio(text: str, target_lang: str) -> str:
+async def generate_audio(text: str, target_lang: str, gender: str = "female", rate: str = "+0%") -> str:
     cleanup_old_audio()
-    voice_name = VOICE_MAP.get(target_lang, "en-US-AriaNeural")
+    lang_voices = VOICE_MAP.get(target_lang, {"female": "en-US-AriaNeural", "male": "en-US-GuyNeural"})
+    voice_name = lang_voices.get(gender, lang_voices["female"])
     filename = f"{uuid.uuid4()}.mp3"
     filepath = os.path.join(AUDIO_DIR, filename)
-    communicate = edge_tts.Communicate(text, voice_name)
+    communicate = edge_tts.Communicate(text, voice_name, rate=rate)
     await communicate.save(filepath)
     return f"/audio/{filename}"
 
@@ -76,6 +77,8 @@ class TextTranslateRequest(BaseModel):
     text: str
     source_lang: str
     target_lang: str
+    gender: str = "female"
+    rate: str = "+0%"
 
 @app.get("/")
 async def read_index():
@@ -85,7 +88,9 @@ async def read_index():
 async def translate_voice(
     audio: UploadFile = File(...),
     source_lang: str = Form(...),
-    target_lang: str = Form(...)
+    target_lang: str = Form(...),
+    gender: str = Form("female"),
+    rate: str = Form("+0%")
 ):
     try:
         audio_bytes = await audio.read()
@@ -108,7 +113,7 @@ async def translate_voice(
         result = json.loads(response.text.strip())
         original_text = result.get("original", "")
         translated_text = result.get("translated", "")
-        audio_url = await generate_audio(translated_text, target_lang)
+        audio_url = await generate_audio(translated_text, target_lang, gender, rate)
         return JSONResponse({
             "original_text": original_text,
             "translated_text": translated_text,
@@ -130,9 +135,46 @@ async def translate_text(req: TextTranslateRequest):
             contents=prompt
         )
         translated_text = response.text.strip()
-        audio_url = await generate_audio(translated_text, req.target_lang)
+        audio_url = await generate_audio(translated_text, req.target_lang, req.gender, req.rate)
         return JSONResponse({
             "original_text": req.text,
+            "translated_text": translated_text,
+            "audio_url": audio_url
+        })
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
+
+@app.post("/translate-image")
+async def translate_image(
+    image: UploadFile = File(...),
+    target_lang: str = Form(...),
+    gender: str = Form("female"),
+    rate: str = Form("+0%")
+):
+    try:
+        img_bytes = await image.read()
+        mime_type = image.content_type or "image/jpeg"
+        prompt = f"""
+        Read all visible text in this image (OCR).
+        1. Extract the original text clearly.
+        2. Translate the extracted text naturally into {target_lang}.
+        Return ONLY valid JSON in this exact format:
+        {{"original": "extracted text", "translated": "translated text"}}
+        """
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[
+                types.Part.from_bytes(data=img_bytes, mime_type=mime_type),
+                prompt
+            ],
+            config=types.GenerateContentConfig(response_mime_type="application/json")
+        )
+        result = json.loads(response.text.strip())
+        original_text = result.get("original", "")
+        translated_text = result.get("translated", "")
+        audio_url = await generate_audio(translated_text, target_lang, gender, rate)
+        return JSONResponse({
+            "original_text": original_text,
             "translated_text": translated_text,
             "audio_url": audio_url
         })
