@@ -1,7 +1,7 @@
 import os
 import time
+import json
 import uuid
-import asyncio
 import uvicorn
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.responses import JSONResponse, FileResponse
@@ -89,21 +89,28 @@ async def translate_voice(
 ):
     try:
         audio_bytes = await audio.read()
+        mime_type = audio.content_type or "audio/webm"
         prompt = f"""
-        Listen to this {source_lang} audio carefully. 
-        Translate what is being said directly and naturally into {target_lang}. 
-        Return ONLY the translated text without any extra explanation, markdown, or quotes.
+        Listen to this {source_lang} audio carefully.
+        1. Transcribe exactly what was said in {source_lang}.
+        2. Translate it naturally into {target_lang}.
+        Return ONLY valid JSON in this exact format:
+        {{"original": "transcribed text", "translated": "translated text"}}
         """
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=[
-                types.Part.from_bytes(data=audio_bytes, mime_type="audio/webm"),
+                types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
                 prompt
-            ]
+            ],
+            config=types.GenerateContentConfig(response_mime_type="application/json")
         )
-        translated_text = response.text.strip()
+        result = json.loads(response.text.strip())
+        original_text = result.get("original", "")
+        translated_text = result.get("translated", "")
         audio_url = await generate_audio(translated_text, target_lang)
         return JSONResponse({
+            "original_text": original_text,
             "translated_text": translated_text,
             "audio_url": audio_url
         })
@@ -125,6 +132,7 @@ async def translate_text(req: TextTranslateRequest):
         translated_text = response.text.strip()
         audio_url = await generate_audio(translated_text, req.target_lang)
         return JSONResponse({
+            "original_text": req.text,
             "translated_text": translated_text,
             "audio_url": audio_url
         })
