@@ -3,25 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ቀጥታ የድምጽ አስተርጓሚ - Multi-Language</title>
+    <title>ቀጥታ የድምጽ እና የጽሁፍ አስተርጓሚ</title>
     <style>
-        body { font-family: system-ui, sans-serif; background: #0f172a; color: white; margin: 0; padding: 15px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .container { width: 100%; max-width: 440px; background: #1e293b; padding: 22px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-        h2 { text-align: center; margin-top: 0; font-size: 20px; color: #38bdf8; }
-        .lang-box { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
-        select { width: 49%; padding: 11px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 14px; }
-        .btn { width: 100%; padding: 20px; margin: 8px 0; font-size: 16px; border: none; border-radius: 14px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; }
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: white; margin: 0; padding: 12px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 460px; background: #1e293b; padding: 18px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 12px; }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        h2 { margin: 0; font-size: 18px; color: #38bdf8; }
+        .flip-btn { background: #475569; color: white; border: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+        .flipped { transform: rotate(180deg); transition: 0.3s; }
+        .lang-box { display: flex; justify-content: space-between; gap: 8px; }
+        select { width: 49%; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 14px; }
+        .history { background: #0f172a; border-radius: 14px; padding: 12px; height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; border: 1px solid #334155; }
+        .msg { padding: 10px 12px; border-radius: 12px; font-size: 15px; line-height: 1.4; position: relative; max-width: 88%; word-wrap: break-word; }
+        .msg-1 { background: #1e3a8a; align-self: flex-start; border-bottom-left-radius: 2px; }
+        .msg-2 { background: #065f46; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .msg-actions { display: flex; gap: 8px; margin-top: 6px; }
+        .mini-btn { background: rgba(255,255,255,0.15); border: none; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+        .text-input-box { display: flex; gap: 6px; }
+        input[type="text"] { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 14px; }
+        .send-btn { background: #0284c7; color: white; border: none; padding: 0 14px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .btn { width: 100%; padding: 16px; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; }
         .btn-1 { background: #2563eb; }
         .btn-2 { background: #059669; }
         .recording { background: #dc2626 !important; transform: scale(0.98); }
-        .status { text-align: center; font-size: 14px; color: #94a3b8; margin: 12px 0; }
-        .output { background: #0f172a; padding: 15px; border-radius: 12px; min-height: 75px; font-size: 18px; line-height: 1.5; border: 1px solid #334155; word-wrap: break-word; }
+        .status { text-align: center; font-size: 13px; color: #94a3b8; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>🎙️ ቀጥታ የድምጽ አስተርጓሚ</h2>
-        
+        <div class="header">
+            <h2>🎙️ ቀጥታ አስተርጓሚ</h2>
+            <button id="flipToggle" class="flip-btn" onclick="toggleFlip()">🔄 ፊት ለፊት (Flip)</button>
+        </div>
+
+        <button id="talkBtn2" class="btn btn-2">Hold & Speak (Person 2)</button>
+
         <div class="lang-box">
             <select id="lang1">
                 <optgroup label="🇪🇹 የኢትዮጵያ ቋንቋዎች">
@@ -78,18 +94,108 @@
             </select>
         </div>
 
+        <div id="history" class="history">
+            <div style="color:#64748b; text-align:center; font-size:13px; margin-top:80px;">የንግግር ታሪክ እዚህ ይታያል...</div>
+        </div>
+
+        <div id="status" class="status">ዝግጁ ነው...</div>
+
+        <div class="text-input-box">
+            <input type="text" id="textInput" placeholder="በጽሁፍ መተርጎም ከፈለጉ እዚህ ይጻፉ...">
+            <button class="send-btn" onclick="sendText()">ላክ</button>
+        </div>
+
         <button id="talkBtn1" class="btn btn-1">ተጭነው ይያዙና ይናገሩ (ሰው 1)</button>
-        <button id="talkBtn2" class="btn btn-2">Hold & Speak (Person 2)</button>
-
-        <div id="status" class="status">ቋንቋ መርጠው ቁልፉን ተጭነው ይናገሩ</div>
-        <div id="output" class="output">ትርጉሙ እዚህ ይታያል...</div>
     </div>
-
     <script>
         let mediaRecorder;
         let audioChunks = [];
+        let isFirstMsg = true;
 
-        async function startRec(btn, srcSelectId, tgtSelectId) {
+        function toggleFlip() {
+            document.getElementById("talkBtn2").classList.toggle("flipped");
+        }
+
+        function playAudio(url) {
+            const audio = new Audio(url);
+            audio.play();
+        }
+
+        function copyText(text, btn) {
+            navigator.clipboard.writeText(text);
+            const orig = btn.innerText;
+            btn.innerText = "ተቀድቷል ✅";
+            setTimeout(() => btn.innerText = orig, 1500);
+        }
+
+        function addMessage(text, audioUrl, senderClass) {
+            const history = document.getElementById("history");
+            if (isFirstMsg) {
+                history.innerHTML = "";
+                isFirstMsg = false;
+            }
+            const div = document.createElement("div");
+            div.className = `msg ${senderClass}`;
+            
+            const p = document.createElement("div");
+            p.innerText = text;
+            div.appendChild(p);
+
+            const actions = document.createElement("div");
+            actions.className = "msg-actions";
+
+            const playBtn = document.createElement("button");
+            playBtn.className = "mini-btn";
+            playBtn.innerText = "🔊 ድገም";
+            playBtn.onclick = () => playAudio(audioUrl);
+
+            const copyBtn = document.createElement("button");
+            copyBtn.className = "mini-btn";
+            copyBtn.innerText = "📋 Copy";
+            copyBtn.onclick = () => copyText(text, copyBtn);
+
+            actions.appendChild(playBtn);
+            actions.appendChild(copyBtn);
+            div.appendChild(actions);
+
+            history.appendChild(div);
+            history.scrollTop = history.scrollHeight;
+            playAudio(audioUrl);
+        }
+
+        async function sendText() {
+            const input = document.getElementById("textInput");
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = "";
+            document.getElementById("status").innerText = "እየተረጎመ ነው... ⏳";
+            const srcLang = document.getElementById("lang1").value;
+            const tgtLang = document.getElementById("lang2").value;
+
+            try {
+                const res = await fetch("/translate-text", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text, source_lang: srcLang, target_lang: tgtLang })
+                });
+                const data = await res.json();
+                if (data.translated_text) {
+                    document.getElementById("status").innerText = "ተተርጉሟል ✅";
+                    addMessage(data.translated_text, data.audio_url, "msg-1");
+                } else {
+                    document.getElementById("status").innerText = "ስህተት ተፈጥሯል ❌";
+                }
+            } catch (e) {
+                document.getElementById("status").innerText = "ግንኙነት ተቋርጧል ❌";
+            }
+        }
+
+        document.getElementById("textInput").addEventListener("keypress", (e) => {
+            if (e.key === "Enter") sendText();
+        });
+
+        async function startRec(btn, srcSelectId, tgtSelectId, senderClass) {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 mediaRecorder = new MediaRecorder(stream);
@@ -112,9 +218,7 @@
 
                     if (data.translated_text) {
                         document.getElementById("status").innerText = "ተተርጉሟል ✅";
-                        document.getElementById("output").innerText = data.translated_text;
-                        const audio = new Audio(data.audio_url);
-                        audio.play();
+                        addMessage(data.translated_text, data.audio_url, senderClass);
                     } else {
                         document.getElementById("status").innerText = "ስህተት ተፈጥሯል ❌";
                     }
@@ -135,16 +239,16 @@
             }
         }
 
-        function bindEvents(btnId, srcId, tgtId) {
+        function bindEvents(btnId, srcId, tgtId, senderClass) {
             const btn = document.getElementById(btnId);
-            btn.addEventListener("mousedown", () => startRec(btn, srcId, tgtId));
+            btn.addEventListener("mousedown", () => startRec(btn, srcId, tgtId, senderClass));
             btn.addEventListener("mouseup", () => stopRec(btn));
-            btn.addEventListener("touchstart", (e) => { e.preventDefault(); startRec(btn, srcId, tgtId); });
+            btn.addEventListener("touchstart", (e) => { e.preventDefault(); startRec(btn, srcId, tgtId, senderClass); });
             btn.addEventListener("touchend", () => stopRec(btn));
         }
 
-        bindEvents("talkBtn1", "lang1", "lang2");
-        bindEvents("talkBtn2", "lang2", "lang1");
+        bindEvents("talkBtn1", "lang1", "lang2", "msg-1");
+        bindEvents("talkBtn2", "lang2", "lang1", "msg-2");
     </script>
 </body>
 </html>
