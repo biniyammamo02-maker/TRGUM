@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ቀጥታ የድምጽ አስተርጓሚ</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: white; margin: 0; padding: 15px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 420px; background: #1e293b; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+        h2 { text-align: center; margin-top: 0; font-size: 20px; color: #38bdf8; }
+        .lang-box { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+        select { width: 48%; padding: 10px; border-radius: 10px; border: none; background: #334155; color: white; font-size: 15px; }
+        .btn { width: 100%; padding: 20px; margin: 10px 0; font-size: 17px; border: none; border-radius: 14px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; }
+        .btn-1 { background: #2563eb; }
+        .btn-2 { background: #059669; }
+        .recording { background: #dc2626 !important; transform: scale(0.98); }
+        .status { text-align: center; font-size: 14px; color: #94a3b8; margin: 10px 0; }
+        .output { background: #0f172a; padding: 15px; border-radius: 12px; min-height: 70px; font-size: 18px; line-height: 1.5; border: 1px solid #334155; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🎙️ የሁለት ሰው ድምጽ አስተርጓሚ</h2>
+        
+        <div class="lang-box">
+            <select id="lang1">
+                <option value="Amharic" selected>🇪🇹 አማርኛ</option>
+                <option value="Afaan Oromoo">🇪🇹 Afaan Oromoo</option>
+            </select>
+            <select id="lang2">
+                <option value="English" selected>🇺🇸 English</option>
+                <option value="Arabic">🇸🇦 العربية (Arabic)</option>
+                <option value="French">🇫🇷 Français (French)</option>
+            </select>
+        </div>
+
+        <button id="talkBtn1" class="btn btn-1">ተጭነው ይያዙና ይናገሩ (ሰው 1)</button>
+        <button id="talkBtn2" class="btn btn-2">Hold & Speak (Person 2)</button>
+
+        <div id="status" class="status">ቁልፉን ተጭነው ይያዙና ይናገሩ</div>
+        <div id="output" class="output">ትርጉሙ እዚህ ይታያል...</div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+
+        async function startRec(btn, srcSelectId, tgtSelectId) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                mediaRecorder.onstop = async () => {
+                    document.getElementById("status").innerText = "እየተረጎመ ነው... ⏳";
+                    const srcLang = document.getElementById(srcSelectId).value;
+                    const tgtLang = document.getElementById(tgtSelectId).value;
+
+                    const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+                    const formData = new FormData();
+                    formData.append("audio", audioBlob, "voice.webm");
+                    formData.append("source_lang", srcLang);
+                    formData.append("target_lang", tgtLang);
+
+                    const res = await fetch("/translate-voice", { method: "POST", body: formData });
+                    const data = await res.json();
+
+                    if (data.translated_text) {
+                        document.getElementById("status").innerText = "ተተርጉሟል ✅";
+                        document.getElementById("output").innerText = data.translated_text;
+                        const audio = new Audio(data.audio_url);
+                        audio.play();
+                    } else {
+                        document.getElementById("status").innerText = "ስህተት ተፈጥሯል ❌";
+                    }
+                };
+
+                mediaRecorder.start();
+                btn.classList.add("recording");
+                document.getElementById("status").innerText = "እያዳመጠ ነው... 🔴 (ሲጨርሱ ይልቀቁ)";
+            } catch (err) {
+                alert("እባክዎ የማይክሮፎን ፈቃድ (Microphone Permission) ይስጡ!");
+            }
+        }
+
+        function stopRec(btn) {
+            if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                mediaRecorder.stop();
+                btn.classList.remove("recording");
+            }
+        }
+
+        function bindEvents(btnId, srcId, tgtId) {
+            const btn = document.getElementById(btnId);
+            btn.addEventListener("mousedown", () => startRec(btn, srcId, tgtId));
+            btn.addEventListener("mouseup", () => stopRec(btn));
+            btn.addEventListener("touchstart", (e) => { e.preventDefault(); startRec(btn, srcId, tgtId); });
+            btn.addEventListener("touchend", () => stopRec(btn));
+        }
+
+        bindEvents("talkBtn1", "lang1", "lang2");
+        bindEvents("talkBtn2", "lang2", "lang1");
+    </script>
+</body>
+</html>
