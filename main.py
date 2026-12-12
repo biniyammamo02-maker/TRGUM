@@ -1,10 +1,13 @@
 import os
+import time
 import uuid
+import asyncio
 import uvicorn
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from google import genai
 from google.genai import types
 import edge_tts
@@ -21,13 +24,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-os.makedirs("audio_out", exist_ok=True)
-app.mount("/audio", StaticFiles(directory="audio_out"), name="audio")
+AUDIO_DIR = "audio_out"
+os.makedirs(AUDIO_DIR, exist_ok=True)
+app.mount("/audio", StaticFiles(directory=AUDIO_DIR), name="audio")
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 VOICE_MAP = {
-    # የኢትዮጵያ ቋንቋዎች (Ethiopian Languages)
     "Amharic": "am-ET-MekdesNeural",
     "Afaan Oromoo": "am-ET-AmehaNeural",
     "Tigrinya": "am-ET-MekdesNeural",
@@ -37,8 +40,6 @@ VOICE_MAP = {
     "Gurage": "am-ET-AmehaNeural",
     "Hadiyya": "am-ET-MekdesNeural",
     "Afar": "so-SO-MuuseNeural",
-    
-    # ዋና ዋና የውጭ ቋንቋዎች (International Languages)
     "English": "en-US-AriaNeural",
     "Arabic": "ar-SA-ZariyahNeural",
     "French": "fr-FR-DeniseNeural",
@@ -52,6 +53,30 @@ VOICE_MAP = {
     "Swahili": "sw-KE-ZuriNeural"
 }
 
+def cleanup_old_audio():
+    now = time.time()
+    for fname in os.listdir(AUDIO_DIR):
+        fpath = os.path.join(AUDIO_DIR, fname)
+        if os.path.isfile(fpath) and now - os.path.getmtime(fpath) > 300:
+            try:
+                os.remove(fpath)
+            except Exception:
+                pass
+
+async def generate_audio(text: str, target_lang: str) -> str:
+    cleanup_old_audio()
+    voice_name = VOICE_MAP.get(target_lang, "en-US-AriaNeural")
+    filename = f"{uuid.uuid4()}.mp3"
+    filepath = os.path.join(AUDIO_DIR, filename)
+    communicate = edge_tts.Communicate(text, voice_name)
+    await communicate.save(filepath)
+    return f"/audio/{filename}"
+
+class TextTranslateRequest(BaseModel):
+    text: str
+    source_lang: str
+    target_lang: str
+
 @app.get("/")
 async def read_index():
     return FileResponse("index.html")
@@ -64,13 +89,11 @@ async def translate_voice(
 ):
     try:
         audio_bytes = await audio.read()
-        
         prompt = f"""
         Listen to this {source_lang} audio carefully. 
         Translate what is being said directly and naturally into {target_lang}. 
         Return ONLY the translated text without any extra explanation, markdown, or quotes.
         """
-        
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=[
@@ -78,19 +101,32 @@ async def translate_voice(
                 prompt
             ]
         )
-        
         translated_text = response.text.strip()
-        
-        voice_name = VOICE_MAP.get(target_lang, "en-US-AriaNeural")
-        filename = f"{uuid.uuid4()}.mp3"
-        filepath = os.path.join("audio_out", filename)
-        
-        communicate = edge_tts.Communicate(translated_text, voice_name)
-        await communicate.save(filepath)
-        
+        audio_url = await generate_audio(translated_text, target_lang)
         return JSONResponse({
             "translated_text": translated_text,
-            "audio_url": f"/audio/{filename}"
+            "audio_url": audio_url
+        })
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
+
+@app.post("/translate-text")
+async def translate_text(req: TextTranslateRequest):
+    try:
+        prompt = f"""
+        Translate this {req.source_lang} text directly and naturally into {req.target_lang}. 
+        Return ONLY the translated text without any extra explanation, markdown, or quotes.
+        Text: {req.text}
+        """
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt
+        )
+        translated_text = response.text.strip()
+        audio_url = await generate_audio(translated_text, req.target_lang)
+        return JSONResponse({
+            "translated_text": translated_text,
+            "audio_url": audio_url
         })
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
