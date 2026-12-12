@@ -73,6 +73,12 @@ async def generate_audio(text: str, target_lang: str, gender: str = "female", ra
     await communicate.save(filepath)
     return f"/audio/{filename}"
 
+def parse_gemini_json(raw_text: str) -> dict:
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.replace("```json", "").replace("```", "").strip()
+    return json.loads(cleaned)
+
 class TextTranslateRequest(BaseModel):
     text: str
     source_lang: str
@@ -110,7 +116,7 @@ async def translate_voice(
             ],
             config=types.GenerateContentConfig(response_mime_type="application/json")
         )
-        result = json.loads(response.text.strip())
+        result = parse_gemini_json(response.text)
         original_text = result.get("original", "")
         translated_text = result.get("translated", "")
         audio_url = await generate_audio(translated_text, target_lang, gender, rate)
@@ -153,13 +159,13 @@ async def translate_image(
 ):
     try:
         img_bytes = await image.read()
-        mime_type = image.content_type or "image/jpeg"
+        mime_type = image.content_type if image.content_type and image.content_type.startswith("image/") else "image/jpeg"
         prompt = f"""
-        Read all visible text in this image (OCR).
-        1. Extract the original text clearly.
-        2. Translate the extracted text naturally into {target_lang}.
+        Look at this image carefully.
+        If there is text in the image, transcribe the text and translate it naturally into {target_lang}.
+        If there is no text in the image, briefly describe what you see in {target_lang}.
         Return ONLY valid JSON in this exact format:
-        {{"original": "extracted text", "translated": "translated text"}}
+        {{"original": "extracted text or brief description", "translated": "translated text"}}
         """
         response = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -169,9 +175,13 @@ async def translate_image(
             ],
             config=types.GenerateContentConfig(response_mime_type="application/json")
         )
-        result = json.loads(response.text.strip())
-        original_text = result.get("original", "")
+        result = parse_gemini_json(response.text)
+        original_text = result.get("original", "📷 Image")
         translated_text = result.get("translated", "")
+        
+        if not translated_text:
+            return JSONResponse({"error": "ምንም ትርጉም አልተገኘም"}, status_code=400)
+            
         audio_url = await generate_audio(translated_text, target_lang, gender, rate)
         return JSONResponse({
             "original_text": original_text,
