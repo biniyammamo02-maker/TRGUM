@@ -3,19 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ቀጥታ የድምጽ እና የጽሁፍ አስተርጓሚ Pro</title>
+    <title>ቀጥታ አስተርጓሚ Pro (ድምጽ፣ ጽሁፍ እና ካሜራ)</title>
     <style>
         body { font-family: system-ui, sans-serif; background: #0f172a; color: white; margin: 0; padding: 12px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .container { width: 100%; max-width: 460px; background: #1e293b; padding: 18px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 10px; }
+        .container { width: 100%; max-width: 460px; background: #1e293b; padding: 16px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 10px; }
         .header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
         h2 { margin: 0; font-size: 17px; color: #38bdf8; }
         .top-actions { display: flex; gap: 6px; }
         .icon-btn { background: #475569; color: white; border: none; padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
         .flipped { transform: rotate(180deg); transition: 0.3s; }
-        .lang-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-        select { width: 43%; padding: 10px 6px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 13px; }
+        .lang-box, .voice-settings { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .lang-box select { width: 43%; padding: 9px 6px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 13px; }
+        .voice-settings select { width: 49%; padding: 7px 6px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-size: 12px; }
         .swap-btn { width: 12%; padding: 9px 0; border-radius: 10px; border: none; background: #0284c7; color: white; font-size: 16px; cursor: pointer; font-weight: bold; }
-        .history { background: #0f172a; border-radius: 14px; padding: 12px; height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; border: 1px solid #334155; }
+        .history { background: #0f172a; border-radius: 14px; padding: 12px; height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; border: 1px solid #334155; }
         .msg { padding: 10px 12px; border-radius: 12px; font-size: 15px; line-height: 1.4; max-width: 88%; word-wrap: break-word; }
         .msg-1 { background: #1e3a8a; align-self: flex-start; border-bottom-left-radius: 2px; }
         .msg-2 { background: #065f46; align-self: flex-end; border-bottom-right-radius: 2px; }
@@ -23,10 +24,11 @@
         .trans-text { font-size: 15px; font-weight: 500; }
         .msg-actions { display: flex; gap: 8px; margin-top: 6px; }
         .mini-btn { background: rgba(255,255,255,0.15); border: none; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-        .text-input-box { display: flex; gap: 6px; }
+        .text-input-box { display: flex; gap: 6px; align-items: center; }
         input[type="text"] { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 14px; }
-        .send-btn { background: #0284c7; color: white; border: none; padding: 0 14px; border-radius: 10px; font-weight: bold; cursor: pointer; }
-        .btn { width: 100%; padding: 16px; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; }
+        .cam-btn { background: #8b5cf6; color: white; border: none; padding: 10px 12px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+        .send-btn { background: #0284c7; color: white; border: none; padding: 10px 14px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .btn { width: 100%; padding: 15px; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; }
         .btn-1 { background: #2563eb; }
         .btn-2 { background: #059669; }
         .recording { background: #dc2626 !important; transform: scale(0.98); }
@@ -103,14 +105,28 @@
             </select>
         </div>
 
+        <div class="voice-settings">
+            <select id="voiceGender">
+                <option value="female" selected>👩 የሴት ድምጽ (Female)</option>
+                <option value="male">👨 የወንድ ድምጽ (Male)</option>
+            </select>
+            <select id="voiceRate">
+                <option value="-25%">🐢 ቀስ ብሎ (Slow)</option>
+                <option value="+0%" selected>⚡ መደበኛ (Normal)</option>
+                <option value="+25%">🚀 ፈጣን (Fast)</option>
+            </select>
+        </div>
+
         <div id="history" class="history">
-            <div style="color:#64748b; text-align:center; font-size:13px; margin-top:80px;">የንግግር ታሪክ እዚህ ይታያል...</div>
+            <div style="color:#64748b; text-align:center; font-size:13px; margin-top:75px;">የድምጽ፣ የጽሁፍ እና የካሜራ ትርጉም እዚህ ይታያል...</div>
         </div>
 
         <div id="status" class="status">ዝግጁ ነው...</div>
 
         <div class="text-input-box">
-            <input type="text" id="textInput" placeholder="በጽሁፍ መተርጎም ከፈለጉ እዚህ ይጻፉ...">
+            <input type="file" id="imageInput" accept="image/*" capture="environment" style="display:none" onchange="sendImage()">
+            <button class="cam-btn" onclick="document.getElementById('imageInput').click()" title="ፎቶ አንስተህ ተርጉም">📷</button>
+            <input type="text" id="textInput" placeholder="ጽሁፍ ወይም 📷 ፎቶ ይላኩ...">
             <button class="send-btn" onclick="sendText()">ላክ</button>
         </div>
 
@@ -134,7 +150,7 @@
         }
 
         function clearHistory() {
-            document.getElementById("history").innerHTML = '<div style="color:#64748b; text-align:center; font-size:13px; margin-top:80px;">የንግግር ታሪክ ጸድቷል...</div>';
+            document.getElementById("history").innerHTML = '<div style="color:#64748b; text-align:center; font-size:13px; margin-top:75px;">የንግግር ታሪክ ጸድቷል...</div>';
             isFirstMsg = true;
         }
 
@@ -193,6 +209,37 @@
             playAudio(audioUrl);
         }
 
+        async function sendImage() {
+            const fileInput = document.getElementById("imageInput");
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            document.getElementById("status").innerText = "ፎቶውን እያነበበ እና እየተረጎመ ነው... 📷⏳";
+            const tgtLang = document.getElementById("lang1").value;
+            const gender = document.getElementById("voiceGender").value;
+            const rate = document.getElementById("voiceRate").value;
+
+            const formData = new FormData();
+            formData.append("image", file);
+            formData.append("target_lang", tgtLang);
+            formData.append("gender", gender);
+            formData.append("rate", rate);
+
+            try {
+                const res = await fetch("/translate-image", { method: "POST", body: formData });
+                const data = await res.json();
+                if (data.translated_text) {
+                    document.getElementById("status").innerText = "ፎቶው ተተርጉሟል ✅";
+                    addMessage("📷 " + data.original_text, data.translated_text, data.audio_url, "msg-2");
+                } else {
+                    document.getElementById("status").innerText = "ፎቶውን ማንበብ አልተቻለም ❌";
+                }
+            } catch (e) {
+                document.getElementById("status").innerText = "ግንኙነት ተቋርጧል ❌";
+            }
+            fileInput.value = "";
+        }
+
         async function sendText() {
             const input = document.getElementById("textInput");
             const text = input.value.trim();
@@ -202,12 +249,14 @@
             document.getElementById("status").innerText = "እየተረጎመ ነው... ⏳";
             const srcLang = document.getElementById("lang1").value;
             const tgtLang = document.getElementById("lang2").value;
+            const gender = document.getElementById("voiceGender").value;
+            const rate = document.getElementById("voiceRate").value;
 
             try {
                 const res = await fetch("/translate-text", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ text, source_lang: srcLang, target_lang: tgtLang })
+                    body: JSON.stringify({ text, source_lang: srcLang, target_lang: tgtLang, gender, rate })
                 });
                 const data = await res.json();
                 if (data.translated_text) {
@@ -246,6 +295,8 @@
                     document.getElementById("status").innerText = "እየተረጎመ ነው... ⏳";
                     const srcLang = document.getElementById(srcSelectId).value;
                     const tgtLang = document.getElementById(tgtSelectId).value;
+                    const gender = document.getElementById("voiceGender").value;
+                    const rate = document.getElementById("voiceRate").value;
 
                     const finalMime = mediaRecorder.mimeType || "audio/webm";
                     const audioBlob = new Blob(audioChunks, { type: finalMime });
@@ -253,6 +304,8 @@
                     formData.append("audio", audioBlob, "voice.audio");
                     formData.append("source_lang", srcLang);
                     formData.append("target_lang", tgtLang);
+                    formData.append("gender", gender);
+                    formData.append("rate", rate);
 
                     const res = await fetch("/translate-voice", { method: "POST", body: formData });
                     const data = await res.json();
@@ -293,4 +346,3 @@
     </script>
 </body>
 </html>
-
