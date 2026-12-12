@@ -27,11 +27,29 @@ app.mount("/audio", StaticFiles(directory="audio_out"), name="audio")
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 VOICE_MAP = {
+    # የኢትዮጵያ ቋንቋዎች (Ethiopian Languages)
     "Amharic": "am-ET-MekdesNeural",
+    "Afaan Oromoo": "am-ET-AmehaNeural",
+    "Tigrinya": "am-ET-MekdesNeural",
+    "Somali": "so-SO-UbaxNeural",
+    "Wolaytta": "am-ET-AmehaNeural",
+    "Sidama": "am-ET-MekdesNeural",
+    "Gurage": "am-ET-AmehaNeural",
+    "Hadiyya": "am-ET-MekdesNeural",
+    "Afar": "so-SO-MuuseNeural",
+    
+    # ዋና ዋና የውጭ ቋንቋዎች (International Languages)
     "English": "en-US-AriaNeural",
     "Arabic": "ar-SA-ZariyahNeural",
     "French": "fr-FR-DeniseNeural",
-    "Afaan Oromoo": "am-ET-AmehaNeural"
+    "Chinese": "zh-CN-XiaoxiaoNeural",
+    "Spanish": "es-ES-ElviraNeural",
+    "German": "de-DE-KatjaNeural",
+    "Italian": "it-IT-ElsaNeural",
+    "Russian": "ru-RU-SvetlanaNeural",
+    "Turkish": "tr-TR-EmelNeural",
+    "Hindi": "hi-IN-SwaraNeural",
+    "Swahili": "sw-KE-ZuriNeural"
 }
 
 @app.get("/")
