@@ -3,20 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ቀጥታ የድምጽ እና የጽሁፍ አስተርጓሚ</title>
+    <title>ቀጥታ የድምጽ እና የጽሁፍ አስተርጓሚ Pro</title>
     <style>
         body { font-family: system-ui, sans-serif; background: #0f172a; color: white; margin: 0; padding: 12px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .container { width: 100%; max-width: 460px; background: #1e293b; padding: 18px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 12px; }
-        .header { display: flex; justify-content: space-between; align-items: center; }
-        h2 { margin: 0; font-size: 18px; color: #38bdf8; }
-        .flip-btn { background: #475569; color: white; border: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+        .container { width: 100%; max-width: 460px; background: #1e293b; padding: 18px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 10px; }
+        .header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        h2 { margin: 0; font-size: 17px; color: #38bdf8; }
+        .top-actions { display: flex; gap: 6px; }
+        .icon-btn { background: #475569; color: white; border: none; padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
         .flipped { transform: rotate(180deg); transition: 0.3s; }
-        .lang-box { display: flex; justify-content: space-between; gap: 8px; }
-        select { width: 49%; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 14px; }
+        .lang-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        select { width: 43%; padding: 10px 6px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 13px; }
+        .swap-btn { width: 12%; padding: 9px 0; border-radius: 10px; border: none; background: #0284c7; color: white; font-size: 16px; cursor: pointer; font-weight: bold; }
         .history { background: #0f172a; border-radius: 14px; padding: 12px; height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; border: 1px solid #334155; }
-        .msg { padding: 10px 12px; border-radius: 12px; font-size: 15px; line-height: 1.4; position: relative; max-width: 88%; word-wrap: break-word; }
+        .msg { padding: 10px 12px; border-radius: 12px; font-size: 15px; line-height: 1.4; max-width: 88%; word-wrap: break-word; }
         .msg-1 { background: #1e3a8a; align-self: flex-start; border-bottom-left-radius: 2px; }
         .msg-2 { background: #065f46; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .orig-text { font-size: 12px; color: #cbd5e1; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 4px; margin-bottom: 5px; }
+        .trans-text { font-size: 15px; font-weight: 500; }
         .msg-actions { display: flex; gap: 8px; margin-top: 6px; }
         .mini-btn { background: rgba(255,255,255,0.15); border: none; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
         .text-input-box { display: flex; gap: 6px; }
@@ -33,7 +37,10 @@
     <div class="container">
         <div class="header">
             <h2>🎙️ ቀጥታ አስተርጓሚ</h2>
-            <button id="flipToggle" class="flip-btn" onclick="toggleFlip()">🔄 ፊት ለፊት (Flip)</button>
+            <div class="top-actions">
+                <button class="icon-btn" onclick="clearHistory()">🗑️ አጽዳ</button>
+                <button id="flipToggle" class="icon-btn" onclick="toggleFlip()">🔄 Flip</button>
+            </div>
         </div>
 
         <button id="talkBtn2" class="btn btn-2">Hold & Speak (Person 2)</button>
@@ -65,6 +72,8 @@
                     <option value="Swahili">Kiswahili (ስዋሂሊ)</option>
                 </optgroup>
             </select>
+
+            <button class="swap-btn" onclick="swapLanguages()" title="ቋንቋዎችን ቀያይር">⇄</button>
 
             <select id="lang2">
                 <optgroup label="🌍 የውጭ ቋንቋዎች">
@@ -116,6 +125,19 @@
             document.getElementById("talkBtn2").classList.toggle("flipped");
         }
 
+        function swapLanguages() {
+            const l1 = document.getElementById("lang1");
+            const l2 = document.getElementById("lang2");
+            const temp = l1.value;
+            l1.value = l2.value;
+            l2.value = temp;
+        }
+
+        function clearHistory() {
+            document.getElementById("history").innerHTML = '<div style="color:#64748b; text-align:center; font-size:13px; margin-top:80px;">የንግግር ታሪክ ጸድቷል...</div>';
+            isFirstMsg = true;
+        }
+
         function playAudio(url) {
             const audio = new Audio(url);
             audio.play();
@@ -128,7 +150,7 @@
             setTimeout(() => btn.innerText = orig, 1500);
         }
 
-        function addMessage(text, audioUrl, senderClass) {
+        function addMessage(origText, transText, audioUrl, senderClass) {
             const history = document.getElementById("history");
             if (isFirstMsg) {
                 history.innerHTML = "";
@@ -136,10 +158,18 @@
             }
             const div = document.createElement("div");
             div.className = `msg ${senderClass}`;
-            
-            const p = document.createElement("div");
-            p.innerText = text;
-            div.appendChild(p);
+
+            if (origText) {
+                const origDiv = document.createElement("div");
+                origDiv.className = "orig-text";
+                origDiv.innerText = origText;
+                div.appendChild(origDiv);
+            }
+
+            const transDiv = document.createElement("div");
+            transDiv.className = "trans-text";
+            transDiv.innerText = transText;
+            div.appendChild(transDiv);
 
             const actions = document.createElement("div");
             actions.className = "msg-actions";
@@ -152,7 +182,7 @@
             const copyBtn = document.createElement("button");
             copyBtn.className = "mini-btn";
             copyBtn.innerText = "📋 Copy";
-            copyBtn.onclick = () => copyText(text, copyBtn);
+            copyBtn.onclick = () => copyText(transText, copyBtn);
 
             actions.appendChild(playBtn);
             actions.appendChild(copyBtn);
@@ -182,7 +212,7 @@
                 const data = await res.json();
                 if (data.translated_text) {
                     document.getElementById("status").innerText = "ተተርጉሟል ✅";
-                    addMessage(data.translated_text, data.audio_url, "msg-1");
+                    addMessage(data.original_text, data.translated_text, data.audio_url, "msg-1");
                 } else {
                     document.getElementById("status").innerText = "ስህተት ተፈጥሯል ❌";
                 }
@@ -195,21 +225,32 @@
             if (e.key === "Enter") sendText();
         });
 
+        function getSupportedMimeType() {
+            const types = ["audio/webm", "audio/mp4", "audio/ogg", "audio/aac"];
+            for (const t of types) {
+                if (MediaRecorder.isTypeSupported(t)) return t;
+            }
+            return "";
+        }
+
         async function startRec(btn, srcSelectId, tgtSelectId, senderClass) {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                mediaRecorder = new MediaRecorder(stream);
+                const mimeType = getSupportedMimeType();
+                mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
                 audioChunks = [];
 
-                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
                 mediaRecorder.onstop = async () => {
+                    stream.getTracks().forEach(track => track.stop());
                     document.getElementById("status").innerText = "እየተረጎመ ነው... ⏳";
                     const srcLang = document.getElementById(srcSelectId).value;
                     const tgtLang = document.getElementById(tgtSelectId).value;
 
-                    const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+                    const finalMime = mediaRecorder.mimeType || "audio/webm";
+                    const audioBlob = new Blob(audioChunks, { type: finalMime });
                     const formData = new FormData();
-                    formData.append("audio", audioBlob, "voice.webm");
+                    formData.append("audio", audioBlob, "voice.audio");
                     formData.append("source_lang", srcLang);
                     formData.append("target_lang", tgtLang);
 
@@ -218,7 +259,7 @@
 
                     if (data.translated_text) {
                         document.getElementById("status").innerText = "ተተርጉሟል ✅";
-                        addMessage(data.translated_text, data.audio_url, senderClass);
+                        addMessage(data.original_text, data.translated_text, data.audio_url, senderClass);
                     } else {
                         document.getElementById("status").innerText = "ስህተት ተፈጥሯል ❌";
                     }
@@ -252,3 +293,4 @@
     </script>
 </body>
 </html>
+
