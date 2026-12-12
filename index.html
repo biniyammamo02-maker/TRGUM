@@ -3,41 +3,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ቀጥታ የድምጽ አስተርጓሚ</title>
+    <title>ቀጥታ የድምጽ አስተርጓሚ - Multi-Language</title>
     <style>
         body { font-family: system-ui, sans-serif; background: #0f172a; color: white; margin: 0; padding: 15px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .container { width: 100%; max-width: 420px; background: #1e293b; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+        .container { width: 100%; max-width: 440px; background: #1e293b; padding: 22px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
         h2 { text-align: center; margin-top: 0; font-size: 20px; color: #38bdf8; }
         .lang-box { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
-        select { width: 48%; padding: 10px; border-radius: 10px; border: none; background: #334155; color: white; font-size: 15px; }
-        .btn { width: 100%; padding: 20px; margin: 10px 0; font-size: 17px; border: none; border-radius: 14px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; }
+        select { width: 49%; padding: 11px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 14px; }
+        .btn { width: 100%; padding: 20px; margin: 8px 0; font-size: 16px; border: none; border-radius: 14px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; }
         .btn-1 { background: #2563eb; }
         .btn-2 { background: #059669; }
         .recording { background: #dc2626 !important; transform: scale(0.98); }
-        .status { text-align: center; font-size: 14px; color: #94a3b8; margin: 10px 0; }
-        .output { background: #0f172a; padding: 15px; border-radius: 12px; min-height: 70px; font-size: 18px; line-height: 1.5; border: 1px solid #334155; }
+        .status { text-align: center; font-size: 14px; color: #94a3b8; margin: 12px 0; }
+        .output { background: #0f172a; padding: 15px; border-radius: 12px; min-height: 75px; font-size: 18px; line-height: 1.5; border: 1px solid #334155; word-wrap: break-word; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>🎙️ የሁለት ሰው ድምጽ አስተርጓሚ</h2>
+        <h2>🎙️ ቀጥታ የድምጽ አስተርጓሚ</h2>
         
         <div class="lang-box">
             <select id="lang1">
-                <option value="Amharic" selected>🇪🇹 አማርኛ</option>
-                <option value="Afaan Oromoo">🇪🇹 Afaan Oromoo</option>
+                <optgroup label="🇪🇹 የኢትዮጵያ ቋንቋዎች">
+                    <option value="Amharic" selected>አማርኛ (Amharic)</option>
+                    <option value="Afaan Oromoo">Afaan Oromoo</option>
+                    <option value="Tigrinya">ትግርኛ (Tigrinya)</option>
+                    <option value="Somali">Af-Soomaali (Somali)</option>
+                    <option value="Wolaytta">Wolayttatto (ወላይትኛ)</option>
+                    <option value="Sidama">Sidaamu Afoo (ሲዳምኛ)</option>
+                    <option value="Gurage">ጉራጊኛ (Gurage)</option>
+                    <option value="Hadiyya">Hadiyyisa (ሀዲይኛ)</option>
+                    <option value="Afar">Qafar af (አፋርኛ)</option>
+                </optgroup>
+                <optgroup label="🌍 የውጭ ቋንቋዎች">
+                    <option value="English">English (እንግሊዝኛ)</option>
+                    <option value="Arabic">العربية (ዓረብኛ)</option>
+                    <option value="French">Français (ፈረንሳይኛ)</option>
+                    <option value="Chinese">中文 (ቻይንኛ)</option>
+                    <option value="Spanish">Español (ስፓኒሽ)</option>
+                    <option value="German">Deutsch (ጀርመንኛ)</option>
+                    <option value="Italian">Italiano (ጣሊያንኛ)</option>
+                    <option value="Russian">Русский (ራሽያኛ)</option>
+                    <option value="Turkish">Türkçe (ቱርክኛ)</option>
+                    <option value="Hindi">हिन्दी (ሂንዲ)</option>
+                    <option value="Swahili">Kiswahili (ስዋሂሊ)</option>
+                </optgroup>
             </select>
+
             <select id="lang2">
-                <option value="English" selected>🇺🇸 English</option>
-                <option value="Arabic">🇸🇦 العربية (Arabic)</option>
-                <option value="French">🇫🇷 Français (French)</option>
+                <optgroup label="🌍 የውጭ ቋንቋዎች">
+                    <option value="English" selected>English (እንግሊዝኛ)</option>
+                    <option value="Arabic">العربية (ዓረብኛ)</option>
+                    <option value="French">Français (ፈረንሳይኛ)</option>
+                    <option value="Chinese">中文 (ቻይንኛ)</option>
+                    <option value="Spanish">Español (ስፓኒሽ)</option>
+                    <option value="German">Deutsch (ጀርመንኛ)</option>
+                    <option value="Italian">Italiano (ጣሊያንኛ)</option>
+                    <option value="Russian">Русский (ራሽያኛ)</option>
+                    <option value="Turkish">Türkçe (ቱርክኛ)</option>
+                    <option value="Hindi">हिन्दी (ሂንዲ)</option>
+                    <option value="Swahili">Kiswahili (ስዋሂሊ)</option>
+                </optgroup>
+                <optgroup label="🇪🇹 የኢትዮጵያ ቋንቋዎች">
+                    <option value="Amharic">አማርኛ (Amharic)</option>
+                    <option value="Afaan Oromoo">Afaan Oromoo</option>
+                    <option value="Tigrinya">ትግርኛ (Tigrinya)</option>
+                    <option value="Somali">Af-Soomaali (Somali)</option>
+                    <option value="Wolaytta">Wolayttatto (ወላይትኛ)</option>
+                    <option value="Sidama">Sidaamu Afoo (ሲዳምኛ)</option>
+                    <option value="Gurage">ጉራጊኛ (Gurage)</option>
+                    <option value="Hadiyya">Hadiyyisa (ሀዲይኛ)</option>
+                    <option value="Afar">Qafar af (አፋርኛ)</option>
+                </optgroup>
             </select>
         </div>
 
         <button id="talkBtn1" class="btn btn-1">ተጭነው ይያዙና ይናገሩ (ሰው 1)</button>
         <button id="talkBtn2" class="btn btn-2">Hold & Speak (Person 2)</button>
 
-        <div id="status" class="status">ቁልፉን ተጭነው ይያዙና ይናገሩ</div>
+        <div id="status" class="status">ቋንቋ መርጠው ቁልፉን ተጭነው ይናገሩ</div>
         <div id="output" class="output">ትርጉሙ እዚህ ይታያል...</div>
     </div>
 
