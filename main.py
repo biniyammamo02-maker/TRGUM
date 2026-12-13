@@ -79,7 +79,7 @@ async def generate_tts_endpoint(req: TTSRequest):
         voice_name = lang_voices.get(req.gender, lang_voices["female"])
         filename = f"{uuid.uuid4()}.mp3"
         filepath = os.path.join(AUDIO_DIR, filename)
-        communicate = edge_tts.Communicate(req.text.strip(), voice_name, rate=req.rate)
+        communicate = edge_tts.Communicate(text.strip() if hasattr(req, 'strip') else req.text.strip(), voice_name, rate=req.rate)
         await communicate.save(filepath)
         return JSONResponse({"audio_url": f"/audio/{filename}"})
     except Exception:
@@ -98,8 +98,7 @@ class TextTranslateRequest(BaseModel):
 
 FAST_CONFIG = types.GenerateContentConfig(
     response_mime_type="application/json",
-    temperature=0.1,
-    thinking_config=types.ThinkingConfig(thinking_budget=0)
+    temperature=0.1
 )
 
 @app.get("/")
@@ -117,11 +116,11 @@ async def translate_voice(
         audio_bytes = await audio.read()
         if not audio_bytes:
             return JSONResponse({"error": "ባዶ ድምጽ ተልኳል"}, status_code=400)
-        raw_mime = (audio.content_type or "audio/webm").split(";").strip()
+        raw_mime = (audio.content_type or "audio/webm").split(";")[0].strip()
         if not raw_mime.startswith("audio/"):
             raw_mime = "audio/webm"
 
-        prompt = f'Transcribe {source_lang} audio and translate to {target_lang}. JSON: {{"original":"...","translated":"..."}}'
+        prompt = f'Transcribe this {source_lang} audio and translate it naturally into {target_lang}. Return ONLY JSON: {{"original":"...","translated":"..."}}'
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=[types.Part.from_bytes(data=audio_bytes, mime_type=raw_mime), prompt],
@@ -138,14 +137,11 @@ async def translate_voice(
 @app.post("/translate-text")
 async def translate_text(req: TextTranslateRequest):
     try:
-        prompt = f'Translate from {req.source_lang} to {req.target_lang}: {req.text}'
+        prompt = f'Translate from {req.source_lang} to {req.target_lang} directly without quotes or extra text: {req.text}'
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.1,
-                thinking_config=types.ThinkingConfig(thinking_budget=0)
-            )
+            config=types.GenerateContentConfig(temperature=0.1)
         )
         return JSONResponse({
             "original_text": req.text,
@@ -161,11 +157,11 @@ async def translate_image(
 ):
     try:
         img_bytes = await image.read()
-        mime_type = (image.content_type or "image/jpeg").split(";").strip()
+        mime_type = (image.content_type or "image/jpeg").split(";")[0].strip()
         if not mime_type.startswith("image/"):
             mime_type = "image/jpeg"
 
-        prompt = f'Read text or describe image and translate to {target_lang}. JSON: {{"original":"...","translated":"..."}}'
+        prompt = f'Extract text or describe this image and translate to {target_lang}. Return ONLY JSON: {{"original":"...","translated":"..."}}'
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=[types.Part.from_bytes(data=img_bytes, mime_type=mime_type), prompt],
