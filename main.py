@@ -119,7 +119,7 @@ async def translate_voice(
         {{"original": "transcribed text", "translated": "translated text"}}
         """
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=[
                 types.Part.from_bytes(data=audio_bytes, mime_type=raw_mime),
                 prompt
@@ -147,7 +147,7 @@ async def translate_text(req: TextTranslateRequest):
         Text: {req.text}
         """
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=prompt
         )
         translated_text = response.text.strip()
@@ -181,7 +181,7 @@ async def translate_image(
         {{"original": "extracted text or brief description", "translated": "translated text"}}
         """
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=[
                 types.Part.from_bytes(data=img_bytes, mime_type=mime_type),
                 prompt
