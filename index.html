@@ -25,27 +25,27 @@
         .msg-actions { display: flex; gap: 8px; margin-top: 6px; }
         .mini-btn { background: rgba(255,255,255,0.15); border: none; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
         .text-input-box { display: flex; gap: 6px; align-items: center; }
-        input[type="text"] { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 14px; }
+        input[type="text"] { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #334155; color: white; font-size: 14px; outline: none; }
         .cam-btn { background: #8b5cf6; color: white; border: none; padding: 10px 12px; border-radius: 10px; font-size: 16px; cursor: pointer; }
         .send-btn { background: #0284c7; color: white; border: none; padding: 10px 14px; border-radius: 10px; font-weight: bold; cursor: pointer; }
-        .btn { width: 100%; padding: 15px; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; }
+        .btn { width: 100%; padding: 15px; font-size: 15px; border: none; border-radius: 12px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; user-select: none; -webkit-user-select: none; }
         .btn-1 { background: #2563eb; }
         .btn-2 { background: #059669; }
         .recording { background: #dc2626 !important; transform: scale(0.98); }
-        .status { text-align: center; font-size: 13px; color: #94a3b8; }
+        .status { text-align: center; font-size: 13px; color: #94a3b8; min-height: 18px; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h2>🎙️ ቀጥታ አስተርጓሚ</h2>
+            <h2>🎙️ ቀጥታ አስተርጓሚ Pro</h2>
             <div class="top-actions">
                 <button class="icon-btn" onclick="clearHistory()">🗑️ አጽዳ</button>
                 <button id="flipToggle" class="icon-btn" onclick="toggleFlip()">🔄 Flip</button>
             </div>
         </div>
 
-        <button id="talkBtn2" class="btn btn-2">Hold & Speak (Person 2)</button>
+        <button id="talkBtn2" class="btn btn-2">🎙️ ተጭነው ይናገሩ (Person 2)</button>
 
         <div class="lang-box">
             <select id="lang1">
@@ -124,13 +124,13 @@
         <div id="status" class="status">ዝግጁ ነው...</div>
 
         <div class="text-input-box">
-            <input type="file" id="imageInput" accept="image/*" capture="environment" style="display:none" onchange="sendImage()">
-            <button class="cam-btn" onclick="document.getElementById('imageInput').click()" title="ፎቶ አንስተህ ተርጉም">📷</button>
-            <input type="text" id="textInput" placeholder="ጽሁፍ ወይም 📷 ፎቶ ይላኩ...">
-            <button class="send-btn" onclick="sendText()">ላክ</button>
+            <input type="file" id="imageInput" accept="image/*" capture="environment" style="display:none;" onchange="sendImage()">
+            <button class="cam-btn" onclick="document.getElementById('imageInput').click()" title="በካሜራ ወይም ፎቶ ይተርጉሙ">📷</button>
+            <input type="text" id="textInput" placeholder="ጽሁፍ እዚህ ይጻፉ...">
+            <button class="send-btn" onclick="sendText()">➤</button>
         </div>
 
-        <button id="talkBtn1" class="btn btn-1">ተጭነው ይያዙና ይናገሩ (ሰው 1)</button>
+        <button id="talkBtn1" class="btn btn-1">🎙️ ተጭነው ይናገሩ (Person 1)</button>
     </div>
     <script>
         let mediaRecorder;
@@ -155,8 +155,9 @@
         }
 
         function playAudio(url) {
+            if (!url) return;
             const audio = new Audio(url);
-            audio.play();
+            audio.play().catch(() => {});
         }
 
         function copyText(text, btn) {
@@ -190,17 +191,19 @@
             const actions = document.createElement("div");
             actions.className = "msg-actions";
 
-            const playBtn = document.createElement("button");
-            playBtn.className = "mini-btn";
-            playBtn.innerText = "🔊 ድገም";
-            playBtn.onclick = () => playAudio(audioUrl);
+            if (audioUrl) {
+                const playBtn = document.createElement("button");
+                playBtn.className = "mini-btn";
+                playBtn.innerText = "🔊 ድገም";
+                playBtn.onclick = () => playAudio(audioUrl);
+                actions.appendChild(playBtn);
+            }
 
             const copyBtn = document.createElement("button");
             copyBtn.className = "mini-btn";
             copyBtn.innerText = "📋 Copy";
             copyBtn.onclick = () => copyText(transText, copyBtn);
 
-            actions.appendChild(playBtn);
             actions.appendChild(copyBtn);
             div.appendChild(actions);
 
@@ -232,7 +235,7 @@
                     document.getElementById("status").innerText = "ፎቶው ተተርጉሟል ✅";
                     addMessage("📷 " + data.original_text, data.translated_text, data.audio_url, "msg-2");
                 } else {
-                    document.getElementById("status").innerText = "ፎቶውን ማንበብ አልተቻለም ❌";
+                    document.getElementById("status").innerText = data.error || "ፎቶውን ማንበብ አልተቻለም ❌";
                 }
             } catch (e) {
                 document.getElementById("status").innerText = "ግንኙነት ተቋርጧል ❌";
@@ -263,7 +266,7 @@
                     document.getElementById("status").innerText = "ተተርጉሟል ✅";
                     addMessage(data.original_text, data.translated_text, data.audio_url, "msg-1");
                 } else {
-                    document.getElementById("status").innerText = "ስህተት ተፈጥሯል ❌";
+                    document.getElementById("status").innerText = data.error || "ስህተት ተፈጥሯል ❌";
                 }
             } catch (e) {
                 document.getElementById("status").innerText = "ግንኙነት ተቋርጧል ❌";
@@ -277,7 +280,7 @@
         function getSupportedMimeType() {
             const types = ["audio/webm", "audio/mp4", "audio/ogg", "audio/aac"];
             for (const t of types) {
-                if (MediaRecorder.isTypeSupported(t)) return t;
+                if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t)) return t;
             }
             return "";
         }
@@ -292,6 +295,10 @@
                 mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
                 mediaRecorder.onstop = async () => {
                     stream.getTracks().forEach(track => track.stop());
+                    if (audioChunks.length === 0) {
+                        document.getElementById("status").innerText = "ድምጽ አልተቀዳም ⚠️";
+                        return;
+                    }
                     document.getElementById("status").innerText = "እየተረጎመ ነው... ⏳";
                     const srcLang = document.getElementById(srcSelectId).value;
                     const tgtLang = document.getElementById(tgtSelectId).value;
@@ -301,20 +308,24 @@
                     const finalMime = mediaRecorder.mimeType || "audio/webm";
                     const audioBlob = new Blob(audioChunks, { type: finalMime });
                     const formData = new FormData();
-                    formData.append("audio", audioBlob, "voice.audio");
+                    formData.append("audio", audioBlob, "voice.webm");
                     formData.append("source_lang", srcLang);
                     formData.append("target_lang", tgtLang);
                     formData.append("gender", gender);
                     formData.append("rate", rate);
 
-                    const res = await fetch("/translate-voice", { method: "POST", body: formData });
-                    const data = await res.json();
+                    try {
+                        const res = await fetch("/translate-voice", { method: "POST", body: formData });
+                        const data = await res.json();
 
-                    if (data.translated_text) {
-                        document.getElementById("status").innerText = "ተተርጉሟል ✅";
-                        addMessage(data.original_text, data.translated_text, data.audio_url, senderClass);
-                    } else {
-                        document.getElementById("status").innerText = "ስህተት ተፈጥሯል ❌";
+                        if (data.translated_text) {
+                            document.getElementById("status").innerText = "ተተርጉሟል ✅";
+                            addMessage(data.original_text, data.translated_text, data.audio_url, senderClass);
+                        } else {
+                            document.getElementById("status").innerText = data.error || "ስህተት ተፈጥሯል ❌";
+                        }
+                    } catch (err) {
+                        document.getElementById("status").innerText = "የሰርቨር ግንኙነት ተቋርጧል ❌";
                     }
                 };
 
@@ -335,8 +346,10 @@
 
         function bindEvents(btnId, srcId, tgtId, senderClass) {
             const btn = document.getElementById(btnId);
+            if (!btn) return;
             btn.addEventListener("mousedown", () => startRec(btn, srcId, tgtId, senderClass));
             btn.addEventListener("mouseup", () => stopRec(btn));
+            btn.addEventListener("mouseleave", () => stopRec(btn));
             btn.addEventListener("touchstart", (e) => { e.preventDefault(); startRec(btn, srcId, tgtId, senderClass); });
             btn.addEventListener("touchend", () => stopRec(btn));
         }
