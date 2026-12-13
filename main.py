@@ -63,20 +63,27 @@ def cleanup_old_audio():
             except Exception:
                 pass
 
-async def generate_audio(text: str, target_lang: str, gender: str = "female", rate: str = "+0%") -> str:
-    if not text or not text.strip():
-        return ""
+class TTSRequest(BaseModel):
+    text: str
+    target_lang: str
+    gender: str = "female"
+    rate: str = "+0%"
+
+@app.post("/tts")
+async def generate_tts_endpoint(req: TTSRequest):
+    if not req.text or not req.text.strip():
+        return JSONResponse({"audio_url": ""})
     try:
         cleanup_old_audio()
-        lang_voices = VOICE_MAP.get(target_lang, {"female": "en-US-AriaNeural", "male": "en-US-GuyNeural"})
-        voice_name = lang_voices.get(gender, lang_voices["female"])
+        lang_voices = VOICE_MAP.get(req.target_lang, {"female": "en-US-AriaNeural", "male": "en-US-GuyNeural"})
+        voice_name = lang_voices.get(req.gender, lang_voices["female"])
         filename = f"{uuid.uuid4()}.mp3"
         filepath = os.path.join(AUDIO_DIR, filename)
-        communicate = edge_tts.Communicate(text.strip(), voice_name, rate=rate)
+        communicate = edge_tts.Communicate(req.text.strip(), voice_name, rate=req.rate)
         await communicate.save(filepath)
-        return f"/audio/{filename}"
+        return JSONResponse({"audio_url": f"/audio/{filename}"})
     except Exception:
-        return ""
+        return JSONResponse({"audio_url": ""})
 
 def parse_gemini_json(raw_text: str) -> dict:
     cleaned = raw_text.strip()
@@ -88,10 +95,15 @@ class TextTranslateRequest(BaseModel):
     text: str
     source_lang: str
     target_lang: str
-    gender: str = "female"
-    rate: str = "+0%"
+
+FAST_CONFIG = types.GenerateContentConfig(
+    response_mime_type="application/json",
+    temperature=0.1,
+    thinking_config=types.ThinkingConfig(thinking_budget=0)
+)
 
 @app.get("/")
+@app.head("/")
 async def read_index():
     return FileResponse("index.html")
 
@@ -99,41 +111,26 @@ async def read_index():
 async def translate_voice(
     audio: UploadFile = File(...),
     source_lang: str = Form(...),
-    target_lang: str = Form(...),
-    gender: str = Form("female"),
-    rate: str = Form("+0%")
+    target_lang: str = Form(...)
 ):
     try:
         audio_bytes = await audio.read()
         if not audio_bytes:
             return JSONResponse({"error": "ባዶ ድምጽ ተልኳል"}, status_code=400)
-        raw_mime = (audio.content_type or "audio/webm").split(";")[0].strip()
+        raw_mime = (audio.content_type or "audio/webm").split(";").strip()
         if not raw_mime.startswith("audio/"):
             raw_mime = "audio/webm"
 
-        prompt = f"""
-        Listen to this {source_lang} audio carefully.
-        1. Transcribe exactly what was said in {source_lang}.
-        2. Translate it naturally into {target_lang}.
-        Return ONLY valid JSON in this exact format:
-        {{"original": "transcribed text", "translated": "translated text"}}
-        """
+        prompt = f'Transcribe {source_lang} audio and translate to {target_lang}. JSON: {{"original":"...","translated":"..."}}'
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
-            contents=[
-                types.Part.from_bytes(data=audio_bytes, mime_type=raw_mime),
-                prompt
-            ],
-            config=types.GenerateContentConfig(response_mime_type="application/json")
+            contents=[types.Part.from_bytes(data=audio_bytes, mime_type=raw_mime), prompt],
+            config=FAST_CONFIG
         )
         result = parse_gemini_json(response.text)
-        original_text = result.get("original", "")
-        translated_text = result.get("translated", "")
-        audio_url = await generate_audio(translated_text, target_lang, gender, rate)
         return JSONResponse({
-            "original_text": original_text,
-            "translated_text": translated_text,
-            "audio_url": audio_url
+            "original_text": result.get("original", ""),
+            "translated_text": result.get("translated", "")
         })
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
@@ -141,21 +138,18 @@ async def translate_voice(
 @app.post("/translate-text")
 async def translate_text(req: TextTranslateRequest):
     try:
-        prompt = f"""
-        Translate this {req.source_lang} text directly and naturally into {req.target_lang}. 
-        Return ONLY the translated text without any extra explanation, markdown, or quotes.
-        Text: {req.text}
-        """
+        prompt = f'Translate from {req.source_lang} to {req.target_lang}: {req.text}'
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
-            contents=prompt
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=0.1,
+                thinking_config=types.ThinkingConfig(thinking_budget=0)
+            )
         )
-        translated_text = response.text.strip()
-        audio_url = await generate_audio(translated_text, req.target_lang, req.gender, req.rate)
         return JSONResponse({
             "original_text": req.text,
-            "translated_text": translated_text,
-            "audio_url": audio_url
+            "translated_text": response.text.strip()
         })
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
@@ -163,43 +157,24 @@ async def translate_text(req: TextTranslateRequest):
 @app.post("/translate-image")
 async def translate_image(
     image: UploadFile = File(...),
-    target_lang: str = Form(...),
-    gender: str = Form("female"),
-    rate: str = Form("+0%")
+    target_lang: str = Form(...)
 ):
     try:
         img_bytes = await image.read()
-        mime_type = (image.content_type or "image/jpeg").split(";")[0].strip()
+        mime_type = (image.content_type or "image/jpeg").split(";").strip()
         if not mime_type.startswith("image/"):
             mime_type = "image/jpeg"
 
-        prompt = f"""
-        Look at this image carefully.
-        If there is text in the image, transcribe the text and translate it naturally into {target_lang}.
-        If there is no text in the image, briefly describe what you see in {target_lang}.
-        Return ONLY valid JSON in this exact format:
-        {{"original": "extracted text or brief description", "translated": "translated text"}}
-        """
+        prompt = f'Read text or describe image and translate to {target_lang}. JSON: {{"original":"...","translated":"..."}}'
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
-            contents=[
-                types.Part.from_bytes(data=img_bytes, mime_type=mime_type),
-                prompt
-            ],
-            config=types.GenerateContentConfig(response_mime_type="application/json")
+            contents=[types.Part.from_bytes(data=img_bytes, mime_type=mime_type), prompt],
+            config=FAST_CONFIG
         )
         result = parse_gemini_json(response.text)
-        original_text = result.get("original", "📷 Image")
-        translated_text = result.get("translated", "")
-        
-        if not translated_text:
-            return JSONResponse({"error": "ምንም ትርጉም አልተገኘም"}, status_code=400)
-            
-        audio_url = await generate_audio(translated_text, target_lang, gender, rate)
         return JSONResponse({
-            "original_text": original_text,
-            "translated_text": translated_text,
-            "audio_url": audio_url
+            "original_text": result.get("original", "📷 Image"),
+            "translated_text": result.get("translated", "")
         })
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
